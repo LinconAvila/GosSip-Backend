@@ -1,0 +1,15 @@
+{
+  "name": "Chat Backend",
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "primary",
+  "workspaceFolder": "/app",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.pylance",
+        "ms-python.black-formatter"
+      ]
+    }
+  }
+}

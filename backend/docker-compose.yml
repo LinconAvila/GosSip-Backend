@@ -1,0 +1,84 @@
+services:
+
+  primary:
+    build: .
+    env_file: .env
+    environment:
+      ROLE: primary
+      PORT: 8000
+      WS_PORT_PRIMARY: 8765
+      WS_PORT_REPLICA: 8766
+      REDIS_HOST: redis
+    expose:
+      - "8000"
+      - "8765"
+      - "8766"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  replica:
+    build: .
+    env_file: .env
+    environment:
+      ROLE: replica
+      PORT: 8001
+      WS_PORT_PRIMARY: 8765
+      WS_PORT_REPLICA: 8766
+      REDIS_HOST: redis
+    expose:
+      - "8001"
+      - "8765"
+      - "8766"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: chatdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    expose:
+      - "5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d chatdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - primary
+      - replica
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  redis_data:
